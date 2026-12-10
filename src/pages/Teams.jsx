@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Trash2,
   Trophy,
+  Pencil,
 } from "lucide-react";
 
 import { supabase } from "../services/supabase";
@@ -19,6 +20,7 @@ function Teams() {
   const [teams, setTeams] = useState([]);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [editId, setEditId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -26,6 +28,7 @@ function Teams() {
   const [form, setForm] = useState({
     name: "",
     sport: "",
+    coach: "",
     description: "",
   });
 
@@ -52,33 +55,68 @@ function Teams() {
     fetchTeams();
   }, []);
 
-  // CREATE TEAM
-  async function createTeam(e) {
+  // OPEN CREATE FORM
+  function openCreateForm() {
+    setEditId(null);
+    setForm({
+      name: "",
+      sport: "",
+      coach: "",
+      description: "",
+    });
+    setError("");
+    setShowForm(true);
+  }
+
+  // OPEN EDIT FORM
+  function openEditForm(team) {
+    setEditId(team.id);
+    setForm({
+      name: team.name || "",
+      sport: team.sport || "",
+      coach: team.coach || "",
+      description: team.description || "",
+    });
+    setError("");
+    setShowForm(true);
+  }
+
+  // CREATE / UPDATE TEAM
+  async function saveTeam(e) {
     e.preventDefault();
 
     setSaving(true);
     setError("");
 
-    const { error } = await supabase
-      .from("teams")
-      .insert([
-        {
-          name: form.name.trim(),
-          sport: form.sport,
-          description: form.description.trim(),
-        },
-      ]);
+    const teamData = {
+      name: form.name.trim(),
+      sport: form.sport,
+      coach: form.coach.trim(),
+      description: form.description.trim(),
+    };
 
-    if (error) {
-      setError(error.message);
+    const result = editId
+      ? await supabase
+          .from("teams")
+          .update(teamData)
+          .eq("id", editId)
+      : await supabase
+          .from("teams")
+          .insert([teamData]);
+
+    if (result.error) {
+      setError(result.error.message);
     } else {
+      setShowForm(false);
+      setEditId(null);
+
       setForm({
         name: "",
         sport: "",
+        coach: "",
         description: "",
       });
 
-      setShowForm(false);
       await fetchTeams();
     }
 
@@ -101,13 +139,13 @@ function Teams() {
     if (error) {
       setError(error.message);
     } else {
-      fetchTeams();
+      await fetchTeams();
     }
   }
 
   // SEARCH
   const filteredTeams = teams.filter((team) =>
-    `${team.name} ${team.sport}`
+    `${team.name} ${team.sport} ${team.coach || ""}`
       .toLowerCase()
       .includes(search.toLowerCase())
   );
@@ -137,12 +175,19 @@ function Teams() {
 
             <button
               className="create-team-btn"
-              onClick={() => setShowForm(true)}
+              onClick={openCreateForm}
             >
               <Plus size={18} />
               Create Team
             </button>
           </div>
+
+          {/* ERROR */}
+          {error && (
+            <div className="teams-error">
+              {error}
+            </div>
+          )}
 
           {/* STATS */}
           <div className="teams-stats">
@@ -162,7 +207,7 @@ function Teams() {
 
             <input
               type="text"
-              placeholder="Search teams or sports..."
+              placeholder="Search teams, sports or coaches..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -175,13 +220,6 @@ function Teams() {
               <RefreshCw size={18} />
             </button>
           </div>
-
-          {/* ERROR */}
-          {error && (
-            <div className="teams-error">
-              {error}
-            </div>
-          )}
 
           {/* TEAM LIST */}
           {loading ? (
@@ -201,7 +239,7 @@ function Teams() {
               {!search && (
                 <button
                   className="create-team-btn"
-                  onClick={() => setShowForm(true)}
+                  onClick={openCreateForm}
                 >
                   <Plus size={17} />
                   Create First Team
@@ -233,9 +271,21 @@ function Teams() {
                     {team.description || "No description added."}
                   </p>
 
+                  <p className="team-coach">
+                    Coach: {team.coach || "Not assigned"}
+                  </p>
+
                   <div className="team-card-footer">
                     <Users size={16} />
                     <span>Sports team</span>
+
+                    <button
+                      className="edit-team-btn"
+                      onClick={() => openEditForm(team)}
+                      title="Edit team"
+                    >
+                      <Pencil size={16} />
+                    </button>
 
                     <button
                       className="delete-team-btn"
@@ -251,21 +301,23 @@ function Teams() {
             </div>
           )}
 
-          {/* CREATE TEAM MODAL */}
+          {/* CREATE / EDIT MODAL */}
           {showForm && (
             <div className="team-modal-overlay">
               <form
                 className="team-modal"
-                onSubmit={createTeam}
+                onSubmit={saveTeam}
               >
 
                 <div className="team-modal-heading">
                   <div>
                     <p className="section-label">
-                      SPORTSPHERE / NEW TEAM
+                      SPORTSPHERE / MANAGEMENT
                     </p>
 
-                    <h2>Create a Team</h2>
+                    <h2>
+                      {editId ? "Edit Team" : "Create a Team"}
+                    </h2>
                   </div>
 
                   <button
@@ -316,6 +368,20 @@ function Teams() {
                   <option value="Other">Other</option>
                 </select>
 
+                <label>Coach Name</label>
+
+                <input
+                  type="text"
+                  placeholder="Enter coach name"
+                  value={form.coach}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      coach: e.target.value,
+                    })
+                  }
+                />
+
                 <label>Description</label>
 
                 <textarea
@@ -334,7 +400,11 @@ function Teams() {
                   className="create-team-btn modal-submit"
                   disabled={saving}
                 >
-                  {saving ? "Creating..." : "Create Team"}
+                  {saving
+                    ? "Saving..."
+                    : editId
+                    ? "Update Team"
+                    : "Create Team"}
                 </button>
 
               </form>
