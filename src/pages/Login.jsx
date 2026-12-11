@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../services/supabase";
-import { Eye, EyeOff, ArrowRight, ArrowLeft, Trophy } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  ArrowRight,
+  ArrowLeft,
+  Trophy,
+} from "lucide-react";
 import "../styles/auth.css";
 
 function Login() {
@@ -11,11 +17,14 @@ function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setMessage("");
     setLoading(true);
 
     try {
@@ -31,6 +40,35 @@ function Login() {
       setError(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setError("");
+    setMessage("");
+
+    if (!email.trim()) {
+      setError("Please enter your registered email address first.");
+      return;
+    }
+
+    setResetLoading(true);
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        {
+          redirectTo: `${window.location.origin}/reset-password`,
+        }
+      );
+
+      if (error) throw error;
+
+      setMessage("Password reset link sent! Check your email.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setResetLoading(false);
     }
   };
 
@@ -95,7 +133,17 @@ function Login() {
               </button>
             </div>
 
+            <button
+              type="button"
+              className="forgot-password"
+              onClick={handleForgotPassword}
+              disabled={resetLoading}
+            >
+              {resetLoading ? "Sending link..." : "Forgot Password?"}
+            </button>
+
             {error && <p className="auth-error">{error}</p>}
+            {message && <p className="auth-success">{message}</p>}
 
             <button className="auth-submit" disabled={loading}>
               {loading ? "Signing in..." : "Sign In"}

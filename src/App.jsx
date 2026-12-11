@@ -351,7 +351,7 @@ function App() {
         {/* DASHBOARD MODULES */}
         <Route path="/dashboard/members" element={<Members />} />
         <Route path="/dashboard/teams" element={<Teams />} />
-
+        <Route path="/reset-password" element={<ResetPassword />} />
         {/* OTHER MODULES */}
         <Route
           path="/dashboard/:section"

@@ -212,3 +212,29 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+.forgot-password {
+  display: block;
+  margin: 10px 0 16px auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #c4f568;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.forgot-password:hover {
+  text-decoration: underline;
+}
+
+.forgot-password:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-success {
+  color: #c4f568;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
